@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Personal AI Dashboard</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Noto Sans Thai"', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#FFF7ED',
+              100: '#FFEDD5',
+              200: '#FED7AA',
+              400: '#FB923C',
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C'
+            },
+            surface: '#FFFBF7'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js & FullCalendar CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+
+  <style>
+    body { background-color: #FFFBF7; color: #292524; }
+    .fc { --fc-border-color: #F5E6D3; --fc-today-bg-color: #FFF7ED; --fc-button-bg-color: #EA580C; --fc-button-border-color: #EA580C; --fc-button-hover-bg-color: #C2410C; --fc-button-hover-border-color: #C2410C; --fc-button-active-bg-color: #C2410C; --fc-event-bg-color: #F97316; --fc-event-border-color: #F97316; }
+    .fc .fc-toolbar-title { font-size: 1.15rem; font-weight: 600; color: #431407; }
+    .fc .fc-button { font-size: 0.85rem; padding: 0.35rem 0.75rem; border-radius: 0.6rem; }
+    .fc .fc-daygrid-event { border-radius: 6px; padding: 1px 4px; font-size: 0.75rem; cursor: pointer; }
+    .card { background: #FFFFFF; border: 1px solid #F3E8DC; border-radius: 1rem; box-shadow: 0 2px 10px rgba(234, 88, 12, 0.04); }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur border-b border-orange-100">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 text-white flex items-center justify-center font-bold shadow-sm">
+          AI
+        </div>
+        <div>
+          <h1 class="text-base font-semibold leading-tight text-stone-900">Personal AI</h1>
+          <p class="text-[11px] text-stone-500" id="statusBadge">โหมดตัวอย่าง (ยังไม่เชื่อม API)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openSettings()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-orange-200 text-brand-700 bg-brand-50 hover:bg-brand-100 transition">
+          ตั้งค่า URL
+        </button>
+        <button onclick="loadData()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition">
+          รีเฟรช
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto pb-2.5">
+      <button data-tab="overview" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-brand-600 text-white">ภาพรวม</button>
+      <button data-tab="calendar" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50">ปฏิทิน</button>
+      <button data-tab="expenses" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50">รายจ่าย</button>
+      <button data-tab="knowledge" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50">คลังความรู้</button>
+    </nav>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- TAB 1: Overview -->
+    <section id="tab-overview" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card p-5">
+          <p class="text-xs font-medium text-stone-500">รายจ่ายเดือนนี้</p>
+          <p class="text-2xl font-bold text-brand-600 mt-1" id="kpiExpense">฿0</p>
+          <p class="text-xs text-stone-400 mt-1" id="kpiExpenseMonth">-</p>
+        </div>
+        <div class="card p-5">
+          <p class="text-xs font-medium text-stone-500">งาน/ใบคำสั่งรอแจ้งเตือน</p>
+          <p class="text-2xl font-bold text-stone-800 mt-1" id="kpiPending">0 รายการ</p>
+          <p class="text-xs text-stone-400 mt-1">สถานะ pending / notified</p>
+        </div>
+        <div class="card p-5">
+          <p class="text-xs font-medium text-stone-500">คลังความรู้ที่บันทึกไว้</p>
+          <p class="text-2xl font-bold text-stone-800 mt-1" id="kpiKnowledge">0 รายการ</p>
+          <p class="text-xs text-stone-400 mt-1">รวมลิงก์ FB / TikTok / โน้ต</p>
+        </div>
+      </div>
+
+      <!-- Upcoming Reminders + Mini Expense Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold text-stone-800">กำหนดการใกล้ถึง</h2>
+            <button onclick="switchTab('calendar')" class="text-xs text-brand-600 hover:underline">ดูปฏิทินทั้งหมด</button>
+          </div>
+          <div id="overviewReminders" class="space-y-3"></div>
+        </div>
+
+        <div class="card p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold text-stone-800">คลังความรู้ล่าสุด</h2>
+            <button onclick="switchTab('knowledge')" class="text-xs text-brand-600 hover:underline">ดูทั้งหมด</button>
+          </div>
+          <div id="overviewKnowledge" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Calendar -->
+    <section id="tab-calendar" class="hidden space-y-6">
+      <div class="card p-4 sm:p-6">
+        <div id="calendar"></div>
+      </div>
+      <div class="card p-5">
+        <h2 class="font-semibold text-stone-800 mb-3">รายการงาน & ใบคำสั่งทั้งหมด</h2>
+        <div id="reminderList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Expenses -->
+    <section id="tab-expenses" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-semibold text-stone-800">สรุปรายจ่ายรายเดือน</h2>
+        <select id="monthFilter" onchange="renderExpenses()" class="px-3 py-1.5 text-sm rounded-lg border border-orange-200 bg-white text-stone-700 focus:outline-none focus:ring-2 focus:ring-brand-400">
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="card p-5 lg:col-span-1 flex flex-col justify-center items-center">
+          <p class="text-xs text-stone-500 mb-1">ยอดรวมเดือนที่เลือก</p>
+          <p class="text-3xl font-bold text-brand-600 mb-4" id="expenseTotal">฿0</p>
+          <div class="w-full max-w-[240px]">
+            <canvas id="expenseChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card p-5 lg:col-span-2 overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead>
+              <tr class="text-xs text-stone-500 border-b border-orange-100">
+                <th class="py-2 pr-3">วันที่</th>
+                <th class="py-2 pr-3">ผู้รับ / รายการ</th>
+                <th class="py-2 pr-3">หมวดหมู่</th>
+                <th class="py-2 text-right">จำนวน (บาท)</th>
+                <th class="py-2 pl-3 text-center">สลิป</th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody" class="divide-y divide-orange-50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Knowledge -->
+    <section id="tab-knowledge" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <input id="knowledgeSearch" type="text" oninput="renderKnowledge()" placeholder="ค้นหาหัวข้อ, สรุป, หรือแท็ก..." class="flex-1 max-w-md px-4 py-2 text-sm rounded-xl border border-orange-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        <div class="flex gap-1.5 flex-wrap" id="platformFilters">
+          <button data-plat="ALL" class="plat-btn px-3 py-1.5 text-xs rounded-full bg-brand-600 text-white">ทั้งหมด</button>
+          <button data-plat="FB" class="plat-btn px-3 py-1.5 text-xs rounded-full bg-white border border-orange-200 text-stone-600">FB</button>
+          <button data-plat="TikTok" class="plat-btn px-3 py-1.5 text-xs rounded-full bg-white border border-orange-200 text-stone-600">TikTok</button>
+          <button data-plat="Web" class="plat-btn px-3 py-1.5 text-xs rounded-full bg-white border border-orange-200 text-stone-600">Web</button>
+          <button data-plat="Note" class="plat-btn px-3 py-1.5 text-xs rounded-full bg-white border border-orange-200 text-stone-600">Note</button>
+        </div>
+      </div>
+
+      <div id="knowledgeGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- Modal: Event Detail -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="card max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-start gap-2">
+        <h3 id="modalTitle" class="font-semibold text-lg text-stone-900"></h3>
+        <button onclick="closeModal('eventModal')" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="text-sm text-stone-600 space-y-2">
+        <p><span class="text-stone-400">กำหนดส่ง/วันงาน:</span> <span id="modalDate" class="font-medium text-brand-700"></span></p>
+        <p><span class="text-stone-400">สถานะ:</span> <span id="modalStatus" class="font-medium"></span></p>
+        <p id="modalSummary" class="bg-brand-50 p-3 rounded-lg text-stone-700"></p>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <a id="modalLink" href="#" target="_blank" class="text-xs text-brand-600 hover:underline hidden">เปิดรูปเอกสารต้นฉบับ</a>
+        <div class="flex gap-2 ml-auto">
+          <button id="modalDoneBtn" class="px-4 py-1.5 text-xs font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700">ติ๊กเสร็จสิ้น</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Settings -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="card max-w-md w-full p-6 space-y-4">
+      <div class="flex justify-between items-start">
+        <h3 class="font-semibold text-lg text-stone-900">ตั้งค่าการเชื่อมต่อ Apps Script</h3>
+        <button onclick="closeModal('settingsModal')" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">Web App URL (จาก Apps Script Deploy)</label>
+          <input id="inputApiUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-lg border border-orange-200 focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-stone-500 mb-1">รหัสผ่าน DASHBOARD_KEY (ถ้าตั้งไว้)</label>
+          <input id="inputApiKey" type="password" placeholder="เว้นว่างได้หากไม่ได้ตั้ง" class="w-full px-3 py-2 rounded-lg border border-orange-200 focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="clearSettings()" class="px-3 py-1.5 text-xs rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50">ล้างค่า (ดูตัวอย่าง)</button>
+        <button onclick="saveSettings()" class="px-4 py-1.5 text-xs font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700">บันทึก & โหลดข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEMO_DATA = {
+      reminders: [
+        { id: 'd1', title: 'ส่งรายงานสรุปโครงการ', summary: 'เตรียมสไลด์และเอกสารสรุปผลเสนอหัวหน้าหมวด', due_date: '2026-12-28', notify_at: '2026-12-27', source_type: 'order', file_url: '', status: 'pending' },
+        { id: 'd2', title: 'ประชุมวางแผนการสอนเทอมหน้า', summary: 'ห้องประชุมชั้น 2 เวลา 09:00 น. นำใบคำสั่งไปด้วย', due_date: '2026-12-30', notify_at: '2026-12-29', source_type: 'meeting', file_url: '', status: 'pending' },
+        { id: 'd3', title: 'ตรวจเช็กอุปกรณ์ห้องคอม', summary: 'สำรวจจำนวนเมาส์และสายแลนที่ชำรุด', due_date: '2026-12-20', notify_at: '2026-12-20', source_type: 'order', file_url: '', status: 'done' }
+      ],
+      expenses: [
+        { id: 'e1', tx_date: '2026-12-25', amount: 85, receiver: 'ร้านกาแฟสด', category: 'อาหาร', bank_ref: 'REF001', file_url: '', month_key: '2026-12' },
+        { id: 'e2', tx_date: '2026-12-23', amount: 450, receiver: 'ปั๊มน้ำมัน ปตท.', category: 'เดินทาง', bank_ref: 'REF002', file_url: '', month_key: '2026-12' },
+        { id: 'e3', tx_date: '2026-12-20', amount: 320, receiver: 'ร้านอะไหล่ไอที', category: 'อุปกรณ์', bank_ref: 'REF003', file_url: '', month_key: '2026-12' },
+        { id: 'e4', tx_date: '2026-12-18', amount: 145, receiver: 'ร้านอาหารตามสั่ง', category: 'อาหาร', bank_ref: 'REF004', file_url: '', month_key: '2026-12' }
+      ],
+      knowledge: [
+        { id: 'k1', url: 'https://www.tiktok.com', platform: 'TikTok', title: 'เทคนิคจัดโครงสร้าง Prompt ให้ Gemini', summary: 'แยกบทบาท เงื่อนไข และรูปแบบ JSON ชัดเจน ช่วยลด Token และได้คำตอบตรงประเด็น', tags: 'AI, Prompt', raw_note: '', created_at: '2026-12-25 14:20' },
+        { id: 'k2', url: 'https://www.facebook.com', platform: 'FB', title: 'สรุปวิธีตั้ง Webhook ฟรีด้วย GAS', summary: 'ตั้ง Execute as Me และ Who has access เป็น Anyone ทุกครั้งที่แก้โค้ดให้ New version', tags: 'GAS, LINE Bot', raw_note: '', created_at: '2026-12-22 09:10' },
+        { id: 'k3', url: '', platform: 'Note', title: 'ไอเดียเกม Python สำหรับสอนนักเรียน', summary: 'ใช้โจทย์ดีบักโค้ดสั้น ๆ จับเวลา 5 นาที กระตุ้นการมีส่วนร่วมในคาบแรก', tags: 'Python, Teaching', raw_note: '', created_at: '2026-12-19 16:05' }
+      ]
+    };
+
+    let state = { reminders: [], expenses: [], knowledge: [], platform: 'ALL' };
+    let calendar = null;
+    let expenseChart = null;
+    let activeReminderId = null;
+
+    const getApiUrl = () => localStorage.getItem('pai_api_url') || '';
+    const getApiKey = () => localStorage.getItem('pai_api_key') || '';
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function switchTab(tab) {
+      document.querySelectorAll('[id^="tab-"]').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-brand-600 text-white'
+          : 'tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50';
+      });
+
+      if (tab === 'calendar' && calendar) {
+        setTimeout(() => calendar.updateSize(), 50);
+      }
+    }
+
+    document.querySelectorAll('.plat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.platform = btn.dataset.plat;
+        document.querySelectorAll('.plat-btn').forEach(b => {
+          const active = b.dataset.plat === state.platform;
+          b.className = active
+            ? 'plat-btn px-3 py-1.5 text-xs rounded-full bg-brand-600 text-white'
+            : 'plat-btn px-3 py-1.5 text-xs rounded-full bg-white border border-orange-200 text-stone-600';
+        });
+        renderKnowledge();
+      });
+    });
+
+    async function loadData() {
+      const url = getApiUrl();
+      const key = getApiKey();
+      const badge = document.getElementById('statusBadge');
+
+      if (!url) {
+        state.reminders = DEMO_DATA.reminders;
+        state.expenses = DEMO_DATA.expenses;
+        state.knowledge = DEMO_DATA.knowledge;
+        badge.textContent = 'โหมดตัวอย่าง (กด "ตั้งค่า URL" เพื่อเชื่อมข้อมูลจริง)';
+        renderAll();
+        return;
+      }
+
+      badge.textContent = 'กำลังโหลดข้อมูล...';
+      try {
+        const fullUrl = key ? `${url}?key=${encodeURIComponent(key)}` : url;
+        const res = await fetch(fullUrl);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'โหลดข้อมูลไม่สำเร็จ');
+        state.reminders = data.reminders || [];
+        state.expenses = data.expenses || [];
+        state.knowledge = data.knowledge || [];
+        badge.textContent = `เชื่อมต่อแล้ว • อัปเดต ${data.updatedAt || ''}`;
+        renderAll();
+      } catch (err) {
+        badge.textContent = 'เชื่อมต่อผิดพลาด: ' + err.message;
+        alert('ไม่สามารถดึงข้อมูลได้: ' + err.message);
+      }
+    }
+
+    function renderAll() {
+      renderOverview();
+      renderCalendar();
+      populateMonthFilter();
+      renderExpenses();
+      renderKnowledge();
+    }
+
+    function formatBaht(n) {
+      return '฿' + (Number(n) || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+    }
+
+    function renderOverview() {
+      const thisMonth = new Date().toISOString().slice(0, 7);
+      const monthExpenses = state.expenses.filter(e => String(e.month_key || e.tx_date || '').startsWith(thisMonth));
+      const sum = monthExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      const pending = state.reminders.filter(r => r.status !== 'done');
+
+      document.getElementById('kpiExpense').textContent = formatBaht(sum);
+      document.getElementById('kpiExpenseMonth').textContent = `เดือน ${thisMonth} (${monthExpenses.length} รายการ)`;
+      document.getElementById('kpiPending').textContent = `${pending.length} รายการ`;
+      document.getElementById('kpiKnowledge').textContent = `${state.knowledge.length} รายการ`;
+
+      const upcomingEl = document.getElementById('overviewReminders');
+      const sorted = [...pending].sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).slice(0, 4);
+      upcomingEl.innerHTML = sorted.length
+        ? sorted.map(r => `
+            <div onclick="openEventModal('${r.id}')" class="p-3 rounded-xl border border-orange-100 hover:bg-brand-50 cursor-pointer transition flex items-start justify-between gap-3">
+              <div>
+                <p class="text-sm font-medium text-stone-800">${escapeHtml(r.title)}</p>
+                <p class="text-xs text-stone-500 line-clamp-1">${escapeHtml(r.summary || '')}</p>
+              </div>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-brand-100 text-brand-700 whitespace-nowrap">${escapeHtml(String(r.due_date || '').slice(0, 10))}</span>
+            </div>
+          `).join('')
+        : '<p class="text-sm text-stone-400">ไม่มีรายการค้างแจ้งเตือน</p>';
+
+      const knowEl = document.getElementById('overviewKnowledge');
+      const latestK = [...state.knowledge].slice(-3).reverse();
+      knowEl.innerHTML = latestK.length
+        ? latestK.map(k => `
+            <div class="p-3 rounded-xl border border-orange-100">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <p class="text-sm font-medium text-stone-800 line-clamp-1">${escapeHtml(k.title)}</p>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-50 text-brand-600 border border-orange-200">${escapeHtml(k.platform || 'Note')}</span>
+              </div>
+              <p class="text-xs text-stone-500 line-clamp-2">${escapeHtml(k.summary || '')}</p>
+            </div>
+          `).join('')
+        : '<p class="text-sm text-stone-400">ยังไม่มีข้อมูลคลังความรู้</p>';
+    }
+
+    function renderCalendar() {
+      const events = state.reminders
+        .filter(r => r.due_date)
+        .map(r => ({
+          id: r.id,
+          title: (r.status === 'done' ? '✓ ' : '') + r.title,
+          start: String(r.due_date).slice(0, 10),
+          backgroundColor: r.status === 'done' ? '#A8A29E' : '#F97316',
+          borderColor: r.status === 'done' ? '#A8A29E' : '#EA580C'
+        }));
+
+      const calEl = document.getElementById('calendar');
+      if (calendar) calendar.destroy();
+      calendar = new FullCalendar.Calendar(calEl, {
+        initialView: 'dayGridMonth',
+        locale: 'th',
+        height: 'auto',
+        headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,listMonth' },
+        events,
+        eventClick: info => openEventModal(info.event.id)
+      });
+      calendar.render();
+
+      const listEl = document.getElementById('reminderList');
+      listEl.innerHTML = state.reminders.length
+        ? [...state.reminders].sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).map(r => `
+            <div onclick="openEventModal('${r.id}')" class="p-3 rounded-xl border border-orange-100 hover:bg-brand-50 cursor-pointer flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full ${r.status === 'done' ? 'bg-stone-300' : 'bg-brand-500'}"></span>
+                <div>
+                  <p class="text-sm font-medium ${r.status === 'done' ? 'line-through text-stone-400' : 'text-stone-800'}">${escapeHtml(r.title)}</p>
+                  <p class="text-xs text-stone-500">${escapeHtml(String(r.due_date || '').slice(0, 10))} • ${escapeHtml(r.source_type || 'ทั่วไป')}</p>
+                </div>
+              </div>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full ${r.status === 'done' ? 'bg-stone-100 text-stone-500' : 'bg-brand-100 text-brand-700'}">${escapeHtml(r.status || 'pending')}</span>
+            </div>
+          `).join('')
+        : '<p class="text-sm text-stone-400">ยังไม่มีรายการแจ้งเตือน</p>';
+    }
+
+    function populateMonthFilter() {
+      const sel = document.getElementById('monthFilter');
+      const currentVal = sel.value;
+      const months = [...new Set(state.expenses.map(e => String(e.month_key || e.tx_date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+      if (!months.length) months.push(new Date().toISOString().slice(0, 7));
+      sel.innerHTML = months.map(m => `<option value="${m}">เดือน ${m}</option>`).join('');
+      if (months.includes(currentVal)) sel.value = currentVal;
+    }
+
+    function renderExpenses() {
+      const month = document.getElementById('monthFilter').value;
+      const rows = state.expenses.filter(e => String(e.month_key || e.tx_date || '').startsWith(month));
+      const total = rows.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      document.getElementById('expenseTotal').textContent = formatBaht(total);
+
+      const tbody = document.getElementById('expenseTableBody');
+      tbody.innerHTML = rows.length
+        ? rows.map(e => `
+            <tr class="hover:bg-brand-50/50">
+              <td class="py-2.5 pr-3 whitespace-nowrap text-stone-600">${escapeHtml(String(e.tx_date || '').slice(0, 10))}</td>
+              <td class="py-2.5 pr-3 font-medium text-stone-800">${escapeHtml(e.receiver || '-')}</td>
+              <td class="py-2.5 pr-3"><span class="text-xs px-2 py-0.5 rounded-full bg-orange-50 text-brand-700 border border-orange-100">${escapeHtml(e.category || 'อื่น ๆ')}</span></td>
+              <td class="py-2.5 text-right font-semibold text-stone-800">${(Number(e.amount) || 0).toLocaleString('th-TH')}</td>
+              <td class="py-2.5 pl-3 text-center">${e.file_url ? `<a href="${e.file_url}" target="_blank" class="text-xs text-brand-600 hover:underline">ดูรูป</a>` : '<span class="text-stone-300">-</span>'}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" class="py-6 text-center text-stone-400">ไม่มีรายการรายจ่ายในเดือนนี้</td></tr>';
+
+      const byCat = {};
+      rows.forEach(e => {
+        const c = e.category || 'อื่น ๆ';
+        byCat[c] = (byCat[c] || 0) + (Number(e.amount) || 0);
+      });
+
+      const ctx = document.getElementById('expenseChart');
+      if (expenseChart) expenseChart.destroy();
+      expenseChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(byCat),
+          datasets: [{
+            data: Object.values(byCat),
+            backgroundColor: ['#EA580C', '#F97316', '#FB923C', '#FDBA74', '#FED7AA', '#9A3412'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          cutout: '65%',
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Noto Sans Thai' } } } }
+        }
+      });
+    }
+
+    function renderKnowledge() {
+      const q = (document.getElementById('knowledgeSearch').value || '').toLowerCase();
+      const filtered = state.knowledge.filter(k => {
+        const matchPlat = state.platform === 'ALL' || String(k.platform || '').toLowerCase() === state.platform.toLowerCase();
+        const hay = `${k.title} ${k.summary} ${k.tags} ${k.raw_note}`.toLowerCase();
+        return matchPlat && hay.includes(q);
+      }).reverse();
+
+      const grid = document.getElementById('knowledgeGrid');
+      grid.innerHTML = filtered.length
+        ? filtered.map(k => `
+            <div class="card p-5 flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-orange-200">${escapeHtml(k.platform || 'Note')}</span>
+                  <span class="text-[11px] text-stone-400">${escapeHtml(String(k.created_at || '').slice(0, 10))}</span>
+                </div>
+                <h3 class="font-semibold text-stone-800 mb-1.5">${escapeHtml(k.title || 'ไม่มีหัวข้อ')}</h3>
+                <p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(k.summary || k.raw_note || '')}</p>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-orange-50 gap-2">
+                <div class="flex flex-wrap gap-1">
+                  ${String(k.tags || '').split(',').filter(Boolean).map(t => `<span class="text-[10px] px-2 py-0.5 rounded bg-stone-100 text-stone-500">#${escapeHtml(t.trim())}</span>`).join('')}
+                </div>
+                ${k.url ? `<a href="${k.url}" target="_blank" class="text-xs font-medium text-brand-600 hover:underline whitespace-nowrap">เปิดลิงก์ →</a>` : ''}
+              </div>
+            </div>
+          `).join('')
+        : '<div class="col-span-full text-center py-10 text-stone-400 text-sm">ไม่พบข้อมูลที่ตรงกับคำค้นหา</div>';
+    }
+
+    function openEventModal(id) {
+      const r = state.reminders.find(x => String(x.id) === String(id));
+      if (!r) return;
+      activeReminderId = r.id;
+      document.getElementById('modalTitle').textContent = r.title;
+      document.getElementById('modalDate').textContent = String(r.due_date || '-').slice(0, 10);
+      document.getElementById('modalStatus').textContent = r.status || 'pending';
+      document.getElementById('modalSummary').textContent = r.summary || 'ไม่มีรายละเอียดเพิ่มเติม';
+      const link = document.getElementById('modalLink');
+      if (r.file_url) { link.href = r.file_url; link.classList.remove('hidden'); } else { link.classList.add('hidden'); }
+      const btn = document.getElementById('modalDoneBtn');
+      btn.classList.toggle('hidden', r.status === 'done');
+      btn.onclick = () => markReminderDone(r.id);
+      document.getElementById('eventModal').classList.remove('hidden');
+    }
+
+    async function markReminderDone(id) {
+      const r = state.reminders.find(x => String(x.id) === String(id));
+      if (r) r.status = 'done';
+      closeModal('eventModal');
+      renderOverview();
+      renderCalendar();
+
+      const url = getApiUrl();
+      if (!url) return;
+      const key = getApiKey();
+      try {
+        await fetch(`${url}?action=markDone&id=${encodeURIComponent(id)}${key ? '&key=' + encodeURIComponent(key) : ''}`);
+      } catch (e) {
+        alert('อัปเดตสถานะไปยัง Sheets ไม่สำเร็จ: ' + e.message);
+      }
+    }
+
+    function openSettings() {
+      document.getElementById('inputApiUrl').value = getApiUrl();
+      document.getElementById('inputApiKey').value = getApiKey();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function saveSettings() {
+      localStorage.setItem('pai_api_url', document.getElementById('inputApiUrl').value.trim());
+      localStorage.setItem('pai_api_key', document.getElementById('inputApiKey').value.trim());
+      closeModal('settingsModal');
+      loadData();
+    }
+
+    function clearSettings() {
+      localStorage.removeItem('pai_api_url');
+      localStorage.removeItem('pai_api_key');
+      closeModal('settingsModal');
+      loadData();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
