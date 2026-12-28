@@ -292,6 +292,15 @@
       });
     });
 
+    // Event delegation สำหรับปุ่มลบโน้ตในคลังความรู้
+    document.getElementById('knowledgeGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.delete-note-btn');
+      if (!btn) return;
+      const id = btn.dataset.deleteKnowledge || '';
+      const title = btn.dataset.title || 'โน้ตนี้';
+      deleteKnowledge(id, title, btn);
+    });
+
     async function loadData() {
       const url = getApiUrl();
       const key = getApiKey();
@@ -350,7 +359,7 @@
       const sorted = [...pending].sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).slice(0, 4);
       upcomingEl.innerHTML = sorted.length
         ? sorted.map(r => `
-            <div onclick="openEventModal('${r.id}')" class="p-3 rounded-xl border border-orange-100 hover:bg-brand-50 cursor-pointer transition flex items-start justify-between gap-3">
+            <div onclick="openEventModal('${escapeHtml(r.id)}')" class="p-3 rounded-xl border border-orange-100 hover:bg-brand-50 cursor-pointer transition flex items-start justify-between gap-3">
               <div>
                 <p class="text-sm font-medium text-stone-800">${escapeHtml(r.title)}</p>
                 <p class="text-xs text-stone-500 line-clamp-1">${escapeHtml(r.summary || '')}</p>
@@ -401,7 +410,7 @@
       const listEl = document.getElementById('reminderList');
       listEl.innerHTML = state.reminders.length
         ? [...state.reminders].sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).map(r => `
-            <div onclick="openEventModal('${r.id}')" class="p-3 rounded-xl border border-orange-100 hover:bg-brand-50 cursor-pointer flex items-center justify-between gap-3">
+            <div onclick="openEventModal('${escapeHtml(r.id)}')" class="p-3 rounded-xl border border-orange-100 hover:bg-brand-50 cursor-pointer flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
                 <span class="w-2.5 h-2.5 rounded-full ${r.status === 'done' ? 'bg-stone-300' : 'bg-brand-500'}"></span>
                 <div>
@@ -432,15 +441,17 @@
 
       const tbody = document.getElementById('expenseTableBody');
       tbody.innerHTML = rows.length
-        ? rows.map(e => `
+        ? rows.map(e => {
+            const safeSlipUrl = safeUrl(e.file_url);
+            return `
             <tr class="hover:bg-brand-50/50">
               <td class="py-2.5 pr-3 whitespace-nowrap text-stone-600">${escapeHtml(String(e.tx_date || '').slice(0, 10))}</td>
               <td class="py-2.5 pr-3 font-medium text-stone-800">${escapeHtml(e.receiver || '-')}</td>
               <td class="py-2.5 pr-3"><span class="text-xs px-2 py-0.5 rounded-full bg-orange-50 text-brand-700 border border-orange-100">${escapeHtml(e.category || 'อื่น ๆ')}</span></td>
               <td class="py-2.5 text-right font-semibold text-stone-800">${(Number(e.amount) || 0).toLocaleString('th-TH')}</td>
-              <td class="py-2.5 pl-3 text-center">${e.file_url ? `<a href="${e.file_url}" target="_blank" class="text-xs text-brand-600 hover:underline">ดูรูป</a>` : '<span class="text-stone-300">-</span>'}</td>
-            </tr>
-          `).join('')
+              <td class="py-2.5 pl-3 text-center">${safeSlipUrl ? `<a href="${escapeHtml(safeSlipUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs text-brand-600 hover:underline">ดูรูป</a>` : '<span class="text-stone-300">-</span>'}</td>
+            </tr>`;
+          }).join('')
         : '<tr><td colspan="5" class="py-6 text-center text-stone-400">ไม่มีรายการรายจ่ายในเดือนนี้</td></tr>';
 
       const byCat = {};
@@ -479,12 +490,20 @@
 
       const grid = document.getElementById('knowledgeGrid');
       grid.innerHTML = filtered.length
-        ? filtered.map(k => `
+        ? filtered.map(k => {
+            const safeNoteUrl = safeUrl(k.url);
+            return `
             <div class="card p-5 flex flex-col justify-between gap-3">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-2">
                   <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-orange-200">${escapeHtml(k.platform || 'Note')}</span>
-                  <span class="text-[11px] text-stone-400">${escapeHtml(String(k.created_at || '').slice(0, 10))}</span>
+                  <div class="flex items-center gap-2">
+                    <span class="text-[11px] text-stone-400">${escapeHtml(String(k.created_at || '').slice(0, 10))}</span>
+                    <button type="button" data-delete-knowledge="${escapeHtml(k.id || '')}" data-title="${escapeHtml(k.title || 'ไม่มีหัวข้อ')}" class="delete-note-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition" title="ลบโน้ตนี้">
+                      <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                      ลบ
+                    </button>
+                  </div>
                 </div>
                 <h3 class="font-semibold text-stone-800 mb-1.5">${escapeHtml(k.title || 'ไม่มีหัวข้อ')}</h3>
                 <p class="text-xs text-stone-600 leading-relaxed">${escapeHtml(k.summary || k.raw_note || '')}</p>
@@ -493,11 +512,50 @@
                 <div class="flex flex-wrap gap-1">
                   ${String(k.tags || '').split(',').filter(Boolean).map(t => `<span class="text-[10px] px-2 py-0.5 rounded bg-stone-100 text-stone-500">#${escapeHtml(t.trim())}</span>`).join('')}
                 </div>
-                ${k.url ? `<a href="${k.url}" target="_blank" class="text-xs font-medium text-brand-600 hover:underline whitespace-nowrap">เปิดลิงก์ →</a>` : ''}
+                ${safeNoteUrl ? `<a href="${escapeHtml(safeNoteUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs font-medium text-brand-600 hover:underline whitespace-nowrap">เปิดลิงก์ →</a>` : ''}
               </div>
-            </div>
-          `).join('')
+            </div>`;
+          }).join('')
         : '<div class="col-span-full text-center py-10 text-stone-400 text-sm">ไม่พบข้อมูลที่ตรงกับคำค้นหา</div>';
+    }
+
+    async function deleteKnowledge(id, title, btn) {
+      if (!String(id).trim()) {
+        alert('ไม่พบรหัส id ของโน้ตนี้ กรุณาตรวจสอบคอลัมน์ A ในแท็บ Knowledge');
+        return;
+      }
+      const ok = confirm(`ต้องการลบโน้ต "${title}" ใช่หรือไม่?\n(ข้อมูลจะถูกลบออกจาก Google Sheets ด้วย)`);
+      if (!ok) return;
+
+      const url = getApiUrl();
+      if (!url) {
+        state.knowledge = state.knowledge.filter(k => String(k.id).trim() !== String(id).trim());
+        renderOverview();
+        renderKnowledge();
+        return;
+      }
+
+      const origHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'pointer-events-none');
+      btn.textContent = 'กำลังลบ...';
+
+      const key = getApiKey();
+      try {
+        const res = await fetch(`${url}?action=deleteKnowledge&id=${encodeURIComponent(id)}${key ? '&key=' + encodeURIComponent(key) : ''}`);
+        const data = await res.json();
+        if (!data.ok || !data.deleted) {
+          throw new Error(data.error || 'ฝั่ง Apps Script ยังไม่รองรับคำสั่งลบ กรุณาอัปเดต Code.gs เป็น Code_v6 และ Deploy เป็น New version');
+        }
+        state.knowledge = state.knowledge.filter(k => String(k.id).trim() !== String(id).trim());
+        renderOverview();
+        renderKnowledge();
+      } catch (err) {
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'pointer-events-none');
+        btn.innerHTML = origHtml;
+        alert('ลบโน้ตไม่สำเร็จ: ' + err.message);
+      }
     }
 
     function openEventModal(id) {
@@ -509,7 +567,8 @@
       document.getElementById('modalStatus').textContent = r.status || 'pending';
       document.getElementById('modalSummary').textContent = r.summary || 'ไม่มีรายละเอียดเพิ่มเติม';
       const link = document.getElementById('modalLink');
-      if (r.file_url) { link.href = r.file_url; link.classList.remove('hidden'); } else { link.classList.add('hidden'); }
+      const safeDocUrl = safeUrl(r.file_url);
+      if (safeDocUrl) { link.href = safeDocUrl; link.classList.remove('hidden'); } else { link.classList.add('hidden'); }
       const btn = document.getElementById('modalDoneBtn');
       btn.classList.toggle('hidden', r.status === 'done');
       btn.onclick = () => markReminderDone(r.id);
@@ -554,6 +613,10 @@
     }
 
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function safeUrl(u) {
+      const s = String(u || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
