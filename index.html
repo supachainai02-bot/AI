@@ -460,15 +460,31 @@
         byCat[c] = (byCat[c] || 0) + (Number(e.amount) || 0);
       });
 
+      // กำหนดสีประจำแต่ละหมวดให้แยกออกจากกันชัดเจน
+      const CATEGORY_COLORS = {
+        'อาหาร': '#EA580C',     // ส้มหลัก
+        'เดินทาง': '#2563EB',   // น้ำเงิน
+        'อุปกรณ์': '#7C3AED',   // ม่วง
+        'ครอบครัว': '#16A34A',  // เขียว
+        'บิล': '#D97706',       // เหลืองอำพัน
+        'อื่น ๆ': '#94A3B8'     // เทาอมฟ้า (ไม่แย่งซีนหมวดหลัก)
+      };
+      const FALLBACK_COLORS = ['#0D9488', '#DB2777', '#4F46E5', '#65A30D'];
+
+      const labels = Object.keys(byCat);
+      const colors = labels.map((label, idx) =>
+        CATEGORY_COLORS[label] || FALLBACK_COLORS[idx % FALLBACK_COLORS.length]
+      );
+
       const ctx = document.getElementById('expenseChart');
       if (expenseChart) expenseChart.destroy();
       expenseChart = new Chart(ctx, {
         type: 'doughnut',
         data: {
-          labels: Object.keys(byCat),
+          labels: labels,
           datasets: [{
             data: Object.values(byCat),
-            backgroundColor: ['#EA580C', '#F97316', '#FB923C', '#FDBA74', '#FED7AA', '#9A3412'],
+            backgroundColor: colors,
             borderWidth: 2,
             borderColor: '#FFFFFF'
           }]
