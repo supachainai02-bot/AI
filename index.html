@@ -63,7 +63,10 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button onclick="openSettings()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-orange-200 text-brand-700 bg-brand-50 hover:bg-brand-100 transition">
+        <button onclick="openRepairModal()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-orange-200 text-brand-700 bg-brand-50 hover:bg-brand-100 transition">
+          + งานซ่อม
+        </button>
+        <button onclick="openSettings()" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-stone-200 text-stone-600 bg-white hover:bg-stone-50 transition">
           ตั้งค่า URL
         </button>
         <button onclick="loadData()" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition">
@@ -76,6 +79,7 @@
     <nav class="max-w-6xl mx-auto px-4 sm:px-6 flex gap-1 overflow-x-auto pb-2.5">
       <button data-tab="overview" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-brand-600 text-white">ภาพรวม</button>
       <button data-tab="calendar" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50">ปฏิทิน</button>
+      <button data-tab="repairs" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50">งานซ่อม</button>
       <button data-tab="expenses" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50">รายจ่าย</button>
       <button data-tab="knowledge" class="tab-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition text-stone-600 hover:bg-brand-50">คลังความรู้</button>
     </nav>
@@ -86,25 +90,30 @@
     <!-- TAB 1: Overview -->
     <section id="tab-overview" class="space-y-6">
       <!-- KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="card p-5">
           <p class="text-xs font-medium text-stone-500">รายจ่ายเดือนนี้</p>
           <p class="text-2xl font-bold text-brand-600 mt-1" id="kpiExpense">฿0</p>
           <p class="text-xs text-stone-400 mt-1" id="kpiExpenseMonth">-</p>
         </div>
-        <div class="card p-5">
+        <div class="card p-5 cursor-pointer hover:border-brand-200 transition" onclick="switchTab('calendar')">
           <p class="text-xs font-medium text-stone-500">งาน/ใบคำสั่งรอแจ้งเตือน</p>
           <p class="text-2xl font-bold text-stone-800 mt-1" id="kpiPending">0 รายการ</p>
           <p class="text-xs text-stone-400 mt-1">สถานะ pending / notified</p>
         </div>
-        <div class="card p-5">
+        <div class="card p-5 cursor-pointer hover:border-brand-200 transition" onclick="switchTab('repairs')">
+          <p class="text-xs font-medium text-stone-500">บันทึกงานซ่อมทั้งหมด</p>
+          <p class="text-2xl font-bold text-stone-800 mt-1" id="kpiRepairsTotal">0 รายการ</p>
+          <p class="text-xs text-stone-400 mt-1">เก็บรูป อาการ และหมายเหตุ</p>
+        </div>
+        <div class="card p-5 cursor-pointer hover:border-brand-200 transition" onclick="switchTab('knowledge')">
           <p class="text-xs font-medium text-stone-500">คลังความรู้ที่บันทึกไว้</p>
           <p class="text-2xl font-bold text-stone-800 mt-1" id="kpiKnowledge">0 รายการ</p>
           <p class="text-xs text-stone-400 mt-1">รวมลิงก์ FB / TikTok / โน้ต</p>
         </div>
       </div>
 
-      <!-- Upcoming Reminders + Mini Expense Summary -->
+      <!-- Upcoming Reminders + Latest Repairs -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="card p-5">
           <div class="flex items-center justify-between mb-4">
@@ -116,11 +125,19 @@
 
         <div class="card p-5">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="font-semibold text-stone-800">คลังความรู้ล่าสุด</h2>
-            <button onclick="switchTab('knowledge')" class="text-xs text-brand-600 hover:underline">ดูทั้งหมด</button>
+            <h2 class="font-semibold text-stone-800">งานซ่อมล่าสุด</h2>
+            <button onclick="switchTab('repairs')" class="text-xs text-brand-600 hover:underline">ดูงานซ่อมทั้งหมด</button>
           </div>
-          <div id="overviewKnowledge" class="space-y-3"></div>
+          <div id="overviewRepairs" class="space-y-3"></div>
         </div>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-semibold text-stone-800">คลังความรู้ล่าสุด</h2>
+          <button onclick="switchTab('knowledge')" class="text-xs text-brand-600 hover:underline">ดูทั้งหมด</button>
+        </div>
+        <div id="overviewKnowledge" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
       </div>
     </section>
 
@@ -135,7 +152,19 @@
       </div>
     </section>
 
-    <!-- TAB 3: Expenses -->
+    <!-- TAB 3: Repairs -->
+    <section id="tab-repairs" class="hidden space-y-5">
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <input id="repairSearch" type="text" oninput="renderRepairs()" placeholder="ค้นหาห้อง, อุปกรณ์, อาการ, หรือหมายเหตุ..." class="flex-1 max-w-md px-4 py-2 text-sm rounded-xl border border-orange-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-400" />
+        <button onclick="openRepairModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-brand-600 text-white hover:bg-brand-700 transition whitespace-nowrap shadow-sm">
+          + เพิ่มรูป / บันทึกงานซ่อม
+        </button>
+      </div>
+
+      <div id="repairGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- TAB 4: Expenses -->
     <section id="tab-expenses" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="font-semibold text-stone-800">สรุปรายจ่ายรายเดือน</h2>
@@ -169,7 +198,7 @@
       </div>
     </section>
 
-    <!-- TAB 4: Knowledge -->
+    <!-- TAB 5: Knowledge -->
     <section id="tab-knowledge" class="hidden space-y-5">
       <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
         <input id="knowledgeSearch" type="text" oninput="renderKnowledge()" placeholder="ค้นหาหัวข้อ, สรุป, หรือแท็ก..." class="flex-1 max-w-md px-4 py-2 text-sm rounded-xl border border-orange-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-400" />
@@ -185,6 +214,58 @@
       <div id="knowledgeGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
   </main>
+
+  <!-- Modal: Add / Edit Repair -->
+  <div id="repairModal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card max-w-lg w-full p-6 space-y-4 my-auto">
+      <div class="flex justify-between items-start gap-2">
+        <h3 id="repairModalTitle" class="font-semibold text-lg text-stone-900">บันทึกงานซ่อม</h3>
+        <button onclick="closeModal('repairModal')" class="text-stone-400 hover:text-stone-700 text-xl leading-none">&times;</button>
+      </div>
+
+      <form id="repairForm" onsubmit="submitRepairForm(event)" class="space-y-3 text-sm">
+        <input type="hidden" id="repairId" value="" />
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">รูปภาพหน้างาน (ถ่ายหรือเลือกรูปจากเครื่อง)</label>
+          <input id="repairPhotoInput" type="file" accept="image/*" capture="environment" onchange="previewRepairPhoto(event)" class="w-full text-xs text-stone-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 cursor-pointer" />
+          <div id="repairPhotoPreviewWrap" class="hidden mt-2">
+            <div class="relative inline-block">
+              <img id="repairPhotoPreview" src="" alt="ตัวอย่างรูปภาพ" class="max-h-44 rounded-xl border border-orange-200 object-cover" />
+              <button type="button" onclick="clearRepairPhoto()" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-stone-800 text-white text-xs flex items-center justify-center hover:bg-red-600">&times;</button>
+            </div>
+            <p class="text-[11px] text-stone-400 mt-1" id="repairPhotoInfo">ระบบจะย่อขนาดรูปอัตโนมัติก่อนอัปโหลดขึ้น Google Drive</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">สถานที่ / ห้อง</label>
+            <input id="repairLocation" type="text" placeholder="เช่น ห้องคอม 1, ห้องพักครู" class="w-full px-3 py-2 rounded-lg border border-orange-200 focus:outline-none focus:ring-2 focus:ring-brand-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-stone-600 mb-1">อุปกรณ์ / เลขเครื่อง</label>
+            <input id="repairDevice" type="text" placeholder="เช่น PC-05, ปริ้นเตอร์ Epson" class="w-full px-3 py-2 rounded-lg border border-orange-200 focus:outline-none focus:ring-2 focus:ring-brand-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">อาการ</label>
+          <textarea id="repairSymptom" rows="2" placeholder="เช่น เปิดไม่ติด, จอฟ้า, ปริ้นแล้วกระดาษติด..." class="w-full px-3 py-2 rounded-lg border border-orange-200 focus:outline-none focus:ring-2 focus:ring-brand-400"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-stone-600 mb-1">หมายเหตุ</label>
+          <textarea id="repairNote" rows="3" placeholder="พิมพ์หมายเหตุหรือรายละเอียดการซ่อม..." class="w-full px-3 py-2 rounded-lg border border-orange-200 focus:outline-none focus:ring-2 focus:ring-brand-400"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-orange-100">
+          <button type="button" onclick="closeModal('repairModal')" class="px-4 py-2 text-xs rounded-lg border border-stone-200 text-stone-600 hover:bg-stone-50">ยกเลิก</button>
+          <button type="submit" id="repairSubmitBtn" class="px-5 py-2 text-xs font-medium rounded-lg bg-brand-600 text-white hover:bg-brand-700">บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal: Event Detail -->
   <div id="eventModal" class="hidden fixed inset-0 z-50 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -238,6 +319,11 @@
         { id: 'd2', title: 'ประชุมวางแผนการสอนเทอมหน้า', summary: 'ห้องประชุมชั้น 2 เวลา 09:00 น. นำใบคำสั่งไปด้วย', due_date: '2026-12-30', notify_at: '2026-12-29', source_type: 'meeting', file_url: '', status: 'pending' },
         { id: 'd3', title: 'ตรวจเช็กอุปกรณ์ห้องคอม', summary: 'สำรวจจำนวนเมาส์และสายแลนที่ชำรุด', due_date: '2026-12-20', notify_at: '2026-12-20', source_type: 'order', file_url: '', status: 'done' }
       ],
+      repairs: [
+        { id: 'r1', created_at: '2026-12-29 10:15', location: 'ห้องคอม 1', device: 'PC-05', symptom: 'เปิดไม่ติด พัดลมไม่หมุน', note: 'เช็กสาย Power แล้วปกติ น่าจะ PSU เสีย', file_url: '', source: 'web', updated_at: '2026-12-29 10:30' },
+        { id: 'r2', created_at: '2026-12-28 13:40', location: 'ห้องพักครูหมวดวิทย์', device: 'Epson L3210', symptom: 'สีดำไม่ออก ตัวหนังสือขาด', note: 'สั่งล้างหัวพิมพ์ 2 รอบ ทดสอบพิมพ์คมชัดแล้ว', file_url: '', source: 'line', updated_at: '2026-12-28 14:20' },
+        { id: 'r3', created_at: '2026-12-30 07:30', location: 'ห้อง ม.3/2', device: 'โปรเจคเตอร์', symptom: 'ภาพไม่ออกหน้าจอ ขึ้น No Signal', note: 'ตรวจสอบสาย HDMI ด้านหลังเครื่อง', file_url: '', source: 'line', updated_at: '2026-12-30 07:30' }
+      ],
       expenses: [
         { id: 'e1', tx_date: '2026-12-25', amount: 85, receiver: 'ร้านกาแฟสด', category: 'อาหาร', bank_ref: 'REF001', file_url: '', month_key: '2026-12' },
         { id: 'e2', tx_date: '2026-12-23', amount: 450, receiver: 'ปั๊มน้ำมัน ปตท.', category: 'เดินทาง', bank_ref: 'REF002', file_url: '', month_key: '2026-12' },
@@ -251,10 +337,11 @@
       ]
     };
 
-    let state = { reminders: [], expenses: [], knowledge: [], platform: 'ALL' };
+    let state = { reminders: [], repairs: [], expenses: [], knowledge: [], platform: 'ALL' };
     let calendar = null;
     let expenseChart = null;
     let activeReminderId = null;
+    let pendingCompressedImage = null; // { base64, mimeType }
 
     const getApiUrl = () => localStorage.getItem('pai_api_url') || '';
     const getApiKey = () => localStorage.getItem('pai_api_key') || '';
@@ -296,9 +383,20 @@
     document.getElementById('knowledgeGrid').addEventListener('click', (e) => {
       const btn = e.target.closest('.delete-note-btn');
       if (!btn) return;
-      const id = btn.dataset.deleteKnowledge || '';
-      const title = btn.dataset.title || 'โน้ตนี้';
-      deleteKnowledge(id, title, btn);
+      deleteKnowledge(btn.dataset.deleteKnowledge || '', btn.dataset.title || 'โน้ตนี้', btn);
+    });
+
+    // Event delegation สำหรับการ์ดงานซ่อม (แก้ไข / เพิ่มรูป / ลบ)
+    document.getElementById('repairGrid').addEventListener('click', (e) => {
+      const editBtn = e.target.closest('.edit-repair-btn');
+      if (editBtn) {
+        openRepairModal(editBtn.dataset.id);
+        return;
+      }
+      const delBtn = e.target.closest('.delete-repair-btn');
+      if (delBtn) {
+        deleteRepair(delBtn.dataset.id, delBtn.dataset.label || 'รายการนี้', delBtn);
+      }
     });
 
     async function loadData() {
@@ -308,6 +406,7 @@
 
       if (!url) {
         state.reminders = DEMO_DATA.reminders;
+        state.repairs = DEMO_DATA.repairs;
         state.expenses = DEMO_DATA.expenses;
         state.knowledge = DEMO_DATA.knowledge;
         badge.textContent = 'โหมดตัวอย่าง (กด "ตั้งค่า URL" เพื่อเชื่อมข้อมูลจริง)';
@@ -322,6 +421,7 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'โหลดข้อมูลไม่สำเร็จ');
         state.reminders = data.reminders || [];
+        state.repairs = data.repairs || [];
         state.expenses = data.expenses || [];
         state.knowledge = data.knowledge || [];
         badge.textContent = `เชื่อมต่อแล้ว • อัปเดต ${data.updatedAt || ''}`;
@@ -335,6 +435,7 @@
     function renderAll() {
       renderOverview();
       renderCalendar();
+      renderRepairs();
       populateMonthFilter();
       renderExpenses();
       renderKnowledge();
@@ -342,6 +443,15 @@
 
     function formatBaht(n) {
       return '฿' + (Number(n) || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
+    }
+
+    function driveThumbUrl(url) {
+      const s = safeUrl(url);
+      if (!s) return '';
+      const m1 = s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const m2 = s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const fileId = (m1 && m1[1]) || (m2 && m2[1]);
+      return fileId ? `https://drive.google.com/thumbnail?id=${fileId}&sz=w800` : s;
     }
 
     function renderOverview() {
@@ -353,6 +463,7 @@
       document.getElementById('kpiExpense').textContent = formatBaht(sum);
       document.getElementById('kpiExpenseMonth').textContent = `เดือน ${thisMonth} (${monthExpenses.length} รายการ)`;
       document.getElementById('kpiPending').textContent = `${pending.length} รายการ`;
+      document.getElementById('kpiRepairsTotal').textContent = `${state.repairs.length} รายการ`;
       document.getElementById('kpiKnowledge').textContent = `${state.knowledge.length} รายการ`;
 
       const upcomingEl = document.getElementById('overviewReminders');
@@ -368,6 +479,22 @@
             </div>
           `).join('')
         : '<p class="text-sm text-stone-400">ไม่มีรายการค้างแจ้งเตือน</p>';
+
+      const repairsEl = document.getElementById('overviewRepairs');
+      const latestRepairs = [...state.repairs].slice(-4).reverse();
+      repairsEl.innerHTML = latestRepairs.length
+        ? latestRepairs.map(rp => {
+            const noteText = rp.note || rp.action_note || '';
+            return `
+            <div onclick="switchTab('repairs')" class="p-3 rounded-xl border border-orange-100 hover:bg-brand-50 cursor-pointer transition flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-medium text-stone-800 truncate">${escapeHtml(rp.location || 'งานซ่อม')}${rp.device ? ' • ' + escapeHtml(rp.device) : ''}</p>
+                <p class="text-xs text-stone-500 line-clamp-1">${escapeHtml(rp.symptom || noteText || '-')}</p>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 uppercase whitespace-nowrap">${escapeHtml(rp.source || 'web')}</span>
+            </div>`;
+          }).join('')
+        : '<p class="text-sm text-stone-400">ยังไม่มีรายการงานซ่อม</p>';
 
       const knowEl = document.getElementById('overviewKnowledge');
       const latestK = [...state.knowledge].slice(-3).reverse();
@@ -424,6 +551,248 @@
         : '<p class="text-sm text-stone-400">ยังไม่มีรายการแจ้งเตือน</p>';
     }
 
+    function renderRepairs() {
+      const q = (document.getElementById('repairSearch').value || '').toLowerCase();
+      const filtered = state.repairs.filter(rp => {
+        const noteText = rp.note || rp.action_note || '';
+        const hay = `${rp.location} ${rp.device} ${rp.symptom} ${noteText} ${rp.id}`.toLowerCase();
+        return hay.includes(q);
+      }).reverse();
+
+      const grid = document.getElementById('repairGrid');
+      grid.innerHTML = filtered.length
+        ? filtered.map(rp => {
+            const fullImgUrl = safeUrl(rp.file_url);
+            const thumbUrl = driveThumbUrl(rp.file_url);
+            const noteText = rp.note || rp.action_note || '';
+            const cardLabel = `${rp.location || 'งานซ่อม'} ${rp.device || ''}`.trim();
+            return `
+            <div class="card overflow-hidden flex flex-col justify-between">
+              <div>
+                ${fullImgUrl
+                  ? `<a href="${escapeHtml(fullImgUrl)}" target="_blank" rel="noopener noreferrer" class="block bg-stone-100 h-48 overflow-hidden relative group">
+                      <img src="${escapeHtml(thumbUrl)}" alt="รูปงานซ่อม" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition" onerror="this.parentElement.innerHTML='<div class=&quot;w-full h-full flex items-center justify-center text-xs text-brand-600 underline&quot;>กดเพื่อเปิดรูปต้นฉบับบน Google Drive</div>'" />
+                      <span class="absolute bottom-2 right-2 text-[10px] px-2 py-0.5 rounded-full bg-stone-900/65 text-white">เปิดรูปเต็ม</span>
+                    </a>`
+                  : `<div class="h-14 bg-orange-50/70 border-b border-orange-100 px-4 flex items-center justify-between">
+                      <span class="text-[11px] text-stone-400">ยังไม่มีรูปแนบ</span>
+                      <button type="button" data-id="${escapeHtml(rp.id)}" class="edit-repair-btn text-[11px] font-medium text-brand-600 hover:underline">+ เพิ่มรูป</button>
+                    </div>`
+                }
+
+                <div class="p-4 space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h3 class="font-semibold text-stone-900 text-sm truncate">${escapeHtml(rp.location || 'ไม่ระบุสถานที่')}</h3>
+                      <p class="text-xs text-stone-500">${escapeHtml(rp.device || 'ไม่ระบุอุปกรณ์')} • ${escapeHtml(String(rp.created_at || '').slice(0, 16))}</p>
+                    </div>
+                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-stone-100 text-stone-500 uppercase shrink-0">${escapeHtml(rp.source || 'web')}</span>
+                  </div>
+
+                  ${rp.symptom ? `
+                  <div class="bg-brand-50/80 border border-orange-100 rounded-lg p-2.5">
+                    <p class="text-[10px] font-medium text-brand-700 mb-0.5">อาการ</p>
+                    <p class="text-xs text-stone-700 whitespace-pre-line">${escapeHtml(rp.symptom)}</p>
+                  </div>` : ''}
+
+                  <div class="bg-stone-50 border border-stone-100 rounded-lg p-2.5">
+                    <p class="text-[10px] font-medium text-stone-500 mb-0.5">หมายเหตุ</p>
+                    <p class="text-xs text-stone-600 whitespace-pre-line">${escapeHtml(noteText || 'ยังไม่มีหมายเหตุ')}</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="px-4 py-2.5 border-t border-orange-50 flex items-center justify-end gap-1.5">
+                <button type="button" data-id="${escapeHtml(rp.id)}" class="edit-repair-btn px-2.5 py-1 text-xs rounded-lg text-brand-700 bg-brand-50 hover:bg-brand-100 transition">แก้ไข / เพิ่มรูป</button>
+                <button type="button" data-id="${escapeHtml(rp.id)}" data-label="${escapeHtml(cardLabel)}" class="delete-repair-btn px-2.5 py-1 text-xs rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 transition">ลบ</button>
+              </div>
+            </div>`;
+          }).join('')
+        : '<div class="col-span-full text-center py-12 text-stone-400 text-sm">ยังไม่มีรายการงานซ่อม กดปุ่ม "+ เพิ่มรูป / บันทึกงานซ่อม" เพื่อเริ่มเก็บข้อมูล</div>';
+    }
+
+    function openRepairModal(id = '') {
+      pendingCompressedImage = null;
+      document.getElementById('repairPhotoInput').value = '';
+      document.getElementById('repairPhotoPreviewWrap').classList.add('hidden');
+      document.getElementById('repairPhotoPreview').src = '';
+
+      if (id) {
+        const rp = state.repairs.find(x => String(x.id) === String(id));
+        if (!rp) return;
+        document.getElementById('repairModalTitle').textContent = 'แก้ไขงานซ่อม / เพิ่มหมายเหตุ';
+        document.getElementById('repairSubmitBtn').textContent = 'บันทึกการแก้ไข';
+        document.getElementById('repairId').value = rp.id;
+        document.getElementById('repairLocation').value = rp.location || '';
+        document.getElementById('repairDevice').value = rp.device || '';
+        document.getElementById('repairSymptom').value = rp.symptom || '';
+        document.getElementById('repairNote').value = rp.note || rp.action_note || '';
+        if (rp.file_url) {
+          document.getElementById('repairPhotoPreview').src = driveThumbUrl(rp.file_url);
+          document.getElementById('repairPhotoInfo').textContent = 'รูปปัจจุบัน (เลือกไฟล์ใหม่ด้านบนหากต้องการเปลี่ยนรูป)';
+          document.getElementById('repairPhotoPreviewWrap').classList.remove('hidden');
+        }
+      } else {
+        document.getElementById('repairModalTitle').textContent = 'บันทึกงานซ่อม';
+        document.getElementById('repairSubmitBtn').textContent = 'บันทึก';
+        document.getElementById('repairId').value = '';
+        document.getElementById('repairLocation').value = '';
+        document.getElementById('repairDevice').value = '';
+        document.getElementById('repairSymptom').value = '';
+        document.getElementById('repairNote').value = '';
+      }
+
+      document.getElementById('repairModal').classList.remove('hidden');
+    }
+
+    // ย่อขนาดรูปภาพฝั่งเบราว์เซอร์ก่อนส่งเข้า Apps Script (เร็วและไม่ติดขนาด payload)
+    function previewRepairPhoto(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1280;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          pendingCompressedImage = {
+            base64: dataUrl.split(',')[1],
+            mimeType: 'image/jpeg'
+          };
+          const kb = Math.round((pendingCompressedImage.base64.length * 0.75) / 1024);
+          document.getElementById('repairPhotoPreview').src = dataUrl;
+          document.getElementById('repairPhotoInfo').textContent = `พร้อมอัปโหลด (${width}×${height} px, ~${kb} KB)`;
+          document.getElementById('repairPhotoPreviewWrap').classList.remove('hidden');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearRepairPhoto() {
+      pendingCompressedImage = null;
+      document.getElementById('repairPhotoInput').value = '';
+      document.getElementById('repairPhotoPreviewWrap').classList.add('hidden');
+      document.getElementById('repairPhotoPreview').src = '';
+    }
+
+    async function submitRepairForm(event) {
+      event.preventDefault();
+      const id = document.getElementById('repairId').value.trim();
+      const payload = {
+        action: id ? 'updateRepair' : 'addRepair',
+        id: id || undefined,
+        key: getApiKey(),
+        location: document.getElementById('repairLocation').value.trim(),
+        device: document.getElementById('repairDevice').value.trim(),
+        symptom: document.getElementById('repairSymptom').value.trim(),
+        note: document.getElementById('repairNote').value.trim(),
+        imageBase64: pendingCompressedImage ? pendingCompressedImage.base64 : '',
+        imageMimeType: pendingCompressedImage ? pendingCompressedImage.mimeType : ''
+      };
+
+      if (!id && !payload.imageBase64 && !payload.location && !payload.symptom && !payload.note) {
+        alert('กรุณาเพิ่มรูปภาพ หรือพิมพ์อาการ/หมายเหตุอย่างน้อย 1 อย่าง');
+        return;
+      }
+
+      const url = getApiUrl();
+      if (!url) {
+        const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        if (id) {
+          const idx = state.repairs.findIndex(x => String(x.id) === String(id));
+          if (idx !== -1) {
+            state.repairs[idx] = { ...state.repairs[idx], location: payload.location, device: payload.device, symptom: payload.symptom, note: payload.note, updated_at: now };
+          }
+        } else {
+          state.repairs.push({ id: 'demo_' + Date.now(), created_at: now, location: payload.location, device: payload.device, symptom: payload.symptom, note: payload.note, file_url: '', source: 'web', updated_at: now });
+        }
+        closeModal('repairModal');
+        renderOverview();
+        renderRepairs();
+        switchTab('repairs');
+        return;
+      }
+
+      const btn = document.getElementById('repairSubmitBtn');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = pendingCompressedImage ? 'กำลังอัปโหลดรูป...' : 'กำลังบันทึก...';
+
+      try {
+        // ใช้ text/plain เพื่อหลีกเลี่ยง CORS preflight บน Google Apps Script
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'บันทึกไม่สำเร็จ');
+
+        if (id) {
+          const idx = state.repairs.findIndex(x => String(x.id) === String(id));
+          if (idx !== -1) state.repairs[idx] = data.item;
+        } else {
+          state.repairs.push(data.item);
+        }
+        closeModal('repairModal');
+        renderOverview();
+        renderRepairs();
+        switchTab('repairs');
+      } catch (err) {
+        alert('บันทึกงานซ่อมไม่สำเร็จ: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
+    }
+
+    async function deleteRepair(id, label, btn) {
+      if (!confirm(`ต้องการลบรายการ "${label}" ใช่หรือไม่?\n(ข้อมูลจะถูกลบออกจากแท็บ Repairs ใน Google Sheets ด้วย)`)) return;
+
+      const url = getApiUrl();
+      if (!url) {
+        state.repairs = state.repairs.filter(x => String(x.id) !== String(id));
+        renderOverview();
+        renderRepairs();
+        return;
+      }
+
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'กำลังลบ...';
+
+      const key = getApiKey();
+      try {
+        const res = await fetch(`${url}?action=deleteRepair&id=${encodeURIComponent(id)}${key ? '&key=' + encodeURIComponent(key) : ''}`);
+        const data = await res.json();
+        if (!data.ok || !data.deleted) throw new Error(data.error || 'ลบไม่สำเร็จ');
+        state.repairs = state.repairs.filter(x => String(x.id) !== String(id));
+        renderOverview();
+        renderRepairs();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = origText;
+        alert('ลบงานซ่อมไม่สำเร็จ: ' + err.message);
+      }
+    }
+
     function populateMonthFilter() {
       const sel = document.getElementById('monthFilter');
       const currentVal = sel.value;
@@ -460,14 +829,13 @@
         byCat[c] = (byCat[c] || 0) + (Number(e.amount) || 0);
       });
 
-      // กำหนดสีประจำแต่ละหมวดให้แยกออกจากกันชัดเจน
       const CATEGORY_COLORS = {
-        'อาหาร': '#EA580C',     // ส้มหลัก
-        'เดินทาง': '#2563EB',   // น้ำเงิน
-        'อุปกรณ์': '#7C3AED',   // ม่วง
-        'ครอบครัว': '#16A34A',  // เขียว
-        'บิล': '#D97706',       // เหลืองอำพัน
-        'อื่น ๆ': '#94A3B8'     // เทาอมฟ้า (ไม่แย่งซีนหมวดหลัก)
+        'อาหาร': '#EA580C',
+        'เดินทาง': '#2563EB',
+        'อุปกรณ์': '#7C3AED',
+        'ครอบครัว': '#16A34A',
+        'บิล': '#D97706',
+        'อื่น ๆ': '#94A3B8'
       };
       const FALLBACK_COLORS = ['#0D9488', '#DB2777', '#4F46E5', '#65A30D'];
 
@@ -561,7 +929,7 @@
         const res = await fetch(`${url}?action=deleteKnowledge&id=${encodeURIComponent(id)}${key ? '&key=' + encodeURIComponent(key) : ''}`);
         const data = await res.json();
         if (!data.ok || !data.deleted) {
-          throw new Error(data.error || 'ฝั่ง Apps Script ยังไม่รองรับคำสั่งลบ กรุณาอัปเดต Code.gs เป็น Code_v6 และ Deploy เป็น New version');
+          throw new Error(data.error || 'ลบโน้ตไม่สำเร็จ กรุณาตรวจสอบว่า Deploy Code.gs เวอร์ชันล่าสุดแล้ว');
         }
         state.knowledge = state.knowledge.filter(k => String(k.id).trim() !== String(id).trim());
         renderOverview();
